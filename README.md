@@ -2,6 +2,13 @@
 
 Assess synthetic API authorization outcomes against a JSON permission matrix. The CLI runs locally with Python 3.10 or later and uses only the standard library at runtime. It makes no network calls and uses no AI inference.
 
+## CI status
+
+The [Python tests workflow](.github/workflows/tests.yml) runs the full unittest
+suite on every pull request and push to `main`, using Python 3.10, 3.11 and 3.12.
+Check the repository's Actions tab or pull request checks for the latest result.
+Run the same suite locally with `python -m unittest discover -s tests -v`.
+
 ## Run or install
 
 Run directly from the project directory:
