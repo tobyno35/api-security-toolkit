@@ -93,3 +93,22 @@ Import previously collected, authorized local Subfinder, dnsx and httpx evidence
 with `python3 -m api_security_toolkit.inventory` (or the installed
 `api-security-inventory` command). See [inventory usage and strict scope contract](docs/offline-inventory.md).
 The inventory does not run collectors or change the authorization classifier.
+
+## Client-ready synthetic assessment
+
+[Read the security assessment report](sample-report/security-assessment.md), including
+executive summary, inventory, authorization evidence, provisional severity,
+remediation, and limitations. It combines the existing fixtures without inferring
+links between network assets and logical authorization resources. It is a synthetic
+demonstration for human review, not an assessment of a deployed client system.
+
+Reproduce from this repository checkout (the module uses only bundled fixture names):
+
+```sh
+python3 -m api_security_toolkit.client_report > sample-report/security-assessment.md
+python3 -m unittest discover -s tests -v
+```
+
+The generator leaves the existing assessment and inventory commands unchanged.
+A golden-file test checks the committed report byte-for-byte; fixture changes require
+regenerating and reviewing it. No timestamps or absolute paths enter the report.
