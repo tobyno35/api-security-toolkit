@@ -1,10 +1,13 @@
 """Reproduce a client report from the repository's bundled synthetic fixtures only."""
 import argparse
 import hashlib
+import os
+import sys
+import tempfile
 from pathlib import Path
 
 from .__main__ import load_json, markdown as authorization_markdown
-from .assessment import assess
+from .assessment import InputError, assess
 from .inventory import Scope, build, markdown as inventory_markdown
 
 SOURCES = (
@@ -46,7 +49,7 @@ def generate(root):
         f"**{counts['confirmed']} confirmed synthetic findings**, {counts['suspected']} suspected, "
         f"{counts['no_finding']} no-finding, and {counts['insufficient_evidence']} insufficient-evidence cases.", '',
         'Confirmed means supported by the fixture assertions and permission matrix, not verified against a live system. '
-        'The confirmed cases demonstrate object ownership, function permission, and tenant isolation failures in the bundled scenario. '
+        'Only cases classified as confirmed below establish a synthetic authorization violation. '
         'Prioritize server-side authorization enforcement and controlled regression validation. '
         'No production exposure, affected customer count, data sensitivity, or business loss is established.', '',
         f"The inventory contains {len(inventory['assets'])} accepted assets and {len(inventory['rejected'])} quarantined records. "
@@ -115,18 +118,53 @@ def generate(root):
               '- The contradictory-evidence fixture is a negative test input, not an additional finding; contradictory inputs are rejected by the engine.',
               '- Remediation and severity are advisory. No fixes or retests against a deployed application were performed.', '',
               '## Reproduction', '',
-              'From the repository root, run `python3 -m api_security_toolkit.client_report > sample-report/security-assessment.md`. '
+              'From the repository root, run `python3 -m api_security_toolkit.client_report --output sample-report/security-assessment.md`. '
               'Run `python3 -m unittest discover -s tests -v` to verify the toolkit and deterministic report. '
               'Output excludes timestamps and absolute paths; identical fixture bytes produce identical report bytes.', '']
     return '\n'.join(lines)
 
 
-def main():
+def publish(destination, content):
+    """Replace one report atomically after a complete UTF-8 write on the same filesystem."""
+    destination = Path(destination)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode='w', encoding='utf-8', newline='\n',
+            dir=destination.parent, prefix=f'.{destination.name}.', suffix='.tmp', delete=False,
+        ) as stream:
+            temporary = Path(stream.name)
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(destination)
+        temporary = None
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    # Deliberately fixed repository fixtures: this is not a general evidence importer.
-    print(generate(Path(__file__).resolve().parent.parent / 'fixtures'), end='')
+    parser.add_argument('--output', type=Path, help='Atomically replace this report (parent directory must exist)')
+    args = parser.parse_args(argv)
+    try:
+        # Fixed repository fixtures: this is not a general evidence importer.
+        root = Path(__file__).resolve().parent.parent / 'fixtures'
+        if args.output is not None:
+            destination = args.output.resolve()
+            if destination == root.resolve() or root.resolve() in destination.parents:
+                raise InputError('output must not overwrite fixture inputs')
+        content = generate(root)
+        if args.output is None:
+            print(content, end='')
+        else:
+            publish(args.output, content)
+    except (OSError, ValueError) as exc:
+        print(f'error: {exc}', file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

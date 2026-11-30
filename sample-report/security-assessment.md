@@ -6,7 +6,7 @@
 
 Review of 6 supplied authorization cases identified **3 confirmed synthetic findings**, 1 suspected, 1 no-finding, and 1 insufficient-evidence cases.
 
-Confirmed means supported by the fixture assertions and permission matrix, not verified against a live system. The confirmed cases demonstrate object ownership, function permission, and tenant isolation failures in the bundled scenario. Prioritize server-side authorization enforcement and controlled regression validation. No production exposure, affected customer count, data sensitivity, or business loss is established.
+Confirmed means supported by the fixture assertions and permission matrix, not verified against a live system. Only cases classified as confirmed below establish a synthetic authorization violation. Prioritize server-side authorization enforcement and controlled regression validation. No production exposure, affected customer count, data sensitivity, or business loss is established.
 
 The inventory contains 5 accepted assets and 3 quarantined records. Quarantine indicates scope exclusion, not a vulnerability.
 
@@ -229,4 +229,4 @@ Paths are relative to `fixtures/`. SHA-256 identifies original file bytes, not a
 
 ## Reproduction
 
-From the repository root, run `python3 -m api_security_toolkit.client_report > sample-report/security-assessment.md`. Run `python3 -m unittest discover -s tests -v` to verify the toolkit and deterministic report. Output excludes timestamps and absolute paths; identical fixture bytes produce identical report bytes.
+From the repository root, run `python3 -m api_security_toolkit.client_report --output sample-report/security-assessment.md`. Run `python3 -m unittest discover -s tests -v` to verify the toolkit and deterministic report. Output excludes timestamps and absolute paths; identical fixture bytes produce identical report bytes.
